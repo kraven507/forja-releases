@@ -1,0 +1,22 @@
+name: Publicar versión
+on:
+  push:
+    branches: [main]
+    paths: ['apk/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Crear release con el APK más reciente
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          F=$(ls apk/Forja-v*.apk | sort -V | tail -1)
+          V=$(basename "$F" .apk | sed 's/^Forja-//')
+          if gh release view "$V" >/dev/null 2>&1; then echo "La release $V ya existe"; exit 0; fi
+          N="apk/$V.md"; [ -f "$N" ] || echo "Nueva versión de Forja." > "$N"
+          gh release create "$V" "$F" --title "Forja $V" --notes-file "$N" --latest
